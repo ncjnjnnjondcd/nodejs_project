@@ -3,6 +3,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma.service';
+import { AllExceptionsFilter } from '../src/common/filters/all-exceptions.filter';
 
 describe('Tasks E2E', () => {
   let app: INestApplication;
@@ -17,13 +18,15 @@ describe('Tasks E2E', () => {
     app.useGlobalPipes(
       new ValidationPipe({
         whitelist: true,
+        forbidNonWhitelisted: true,
         transform: true,
       }),
     );
+    app.useGlobalFilters(new AllExceptionsFilter());
 
     prisma = moduleFixture.get<PrismaService>(PrismaService);
-    await prisma.task.deleteMany();
     await app.init();
+    await prisma.task.deleteMany();
   });
 
   afterEach(async () => {

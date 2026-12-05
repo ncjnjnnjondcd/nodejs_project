@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [ main, master ]
 
+env:
+  DATABASE_URL: "file:./test.db"
+
 jobs:
   quality-and-build:
     name: Style, Lint, Typecheck, Test & Build
@@ -29,6 +32,10 @@ jobs:
       - name: Generate Prisma Client
         run: npx prisma generate
 
+      # застосування міграцій БД перед тестами
+      - name: Apply database migrations
+        run: npx prisma migrate deploy
+
       # перевірка стилю коду
       - name: Check code formatting
         run: npm run format:check
@@ -43,8 +50,8 @@ jobs:
 
       # запуск тестів
       - name: Run tests
-        run: npm run test:all
+        run: npm test -- --runInBand && npm run test:e2e
 
-      # перевірка  збірки
+      # перевірка збірки
       - name: Build project
         run: npm run build
