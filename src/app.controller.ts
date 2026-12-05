@@ -9,4 +9,11 @@ export class AppController {
   getHello(): string {
     return this.appService.getHello();
   }
+
+  @Get('version')
+  getVersion() {
+    return {
+      version: process.env.RENDER_GIT_COMMIT || process.env.GIT_SHA || 'dev',
+    };
+  }
 }
