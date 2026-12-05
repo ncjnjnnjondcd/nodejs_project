@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [ main, master ]
 
+env:
+DATABASE_URL: "file:./test.db"
+
 jobs:
   quality-and-build:
     name: Style, Lint, Typecheck, Test & Build
