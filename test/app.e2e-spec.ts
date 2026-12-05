@@ -13,6 +13,7 @@ describe('Tasks E2E', () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
+
     app = moduleFixture.createNestApplication();
     app.useGlobalPipes(
       new ValidationPipe({
@@ -22,19 +23,10 @@ describe('Tasks E2E', () => {
       }),
     );
     app.useGlobalFilters(new AllExceptionsFilter());
-    await app.init();
-
-    app = moduleFixture.createNestApplication();
-    app.useGlobalPipes(
-      new ValidationPipe({
-        whitelist: true,
-        transform: true,
-      }),
-    );
 
     prisma = moduleFixture.get<PrismaService>(PrismaService);
-    await prisma.task.deleteMany();
     await app.init();
+    await prisma.task.deleteMany();
   });
 
   afterEach(async () => {
