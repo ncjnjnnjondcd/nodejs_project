@@ -48,3 +48,14 @@ jobs:
       # перевірка  збірки
       - name: Build project
         run: npm run build
+      
+      # перевірка бд
+      - name: Migrations to DB
+        env:
+          DATABASE_URL: "file:./ci-test.db"
+        run: npx prisma migrate deploy
+
+      - name: Run tests
+        env:
+          DATABASE_URL: "file:./ci-test.db"
+        run: npm test -- --runInBand
