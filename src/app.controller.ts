@@ -17,3 +17,5 @@ export class AppController {
     };
   }
 }
+
+const brokenCiTest: number = "intentional ci failure";
