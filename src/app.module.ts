@@ -11,7 +11,7 @@ import { ContextMiddleware } from './common/context.middleware';
   imports: [
     ServeStaticModule.forRoot({
       rootPath: join(__dirname, '..', 'public'),
-      exclude: ['/api/(.*)'],
+      exclude: ['/api/{*path}', '/version'],
     }),
     PrismaModule,
     TasksModule,
