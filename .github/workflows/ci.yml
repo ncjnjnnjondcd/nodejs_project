@@ -55,3 +55,18 @@ jobs:
       # перевірка збірки
       - name: Build project
         run: npm run build
+
+deploy-staging:
+    name: Deploy to Staging
+    runs-on: ubuntu-latest
+    needs: quality-and-build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - name: Trigger Render Deploy Hook
+        run: curl -f -X POST "${{ secrets.STAGING_DEPLOY_HOOK }}"
+
+      - name: Wait for staging rollout
+        run: sleep 60
+
+      - name: Smoke check deployed version
+        run: curl -f "${{ secrets.STAGING_URL }}/version"
