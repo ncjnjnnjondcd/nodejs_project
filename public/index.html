@@ -1,11 +1,47 @@
 <!DOCTYPE html>
 <html lang="uk">
 <head>
-  <meta charset="UTF-8">
-  <title>Task Tracker API</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task Tracker</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <h1>Task Tracker API</h1>
-  <p></p>
+  <header>
+    <h1>Мої завдання</h1>
+  </header>
+
+  <!-- Створення завдання з дедлайном -->
+  <form id="task-form" class="create-form">
+    <div class="row-form">
+      <input
+        type="text"
+        id="task-title"
+        placeholder="Назва нового завдання..."
+        required
+      />
+      <button type="submit">Додати</button>
+    </div>
+    <div class="deadline-row">
+      <label for="task-duedate">Дедлайн (необов'язково):</label>
+      <input type="datetime-local" id="task-duedate" />
+    </div>
+  </form>
+
+  <!-- Пошук за ID -->
+  <form id="search-form" class="row-form search-form">
+    <input
+      type="text"
+      id="search-id"
+      placeholder="Пошук за ID (UUID)..."
+    />
+    <button type="submit">Знайти</button>
+    <button type="button" id="reset-search" class="btn-outline">Усі</button>
+  </form>
+
+  <div id="error-msg" class="error"></div>
+  <ul id="task-list"></ul>
+
+  <script src="app.js"></script>
 </body>
 </html>
