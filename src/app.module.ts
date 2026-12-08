@@ -2,7 +2,6 @@ import { Module, NestModule, MiddlewareConsumer } from '@nestjs/common';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { join } from 'path';
 import { AppController } from './app.controller';
-import { AppService } from './app.service';
 import { PrismaModule } from './prisma.module';
 import { TasksModule } from './tasks/tasks.module';
 import { ContextMiddleware } from './common/context.middleware';
@@ -17,7 +16,7 @@ import { ContextMiddleware } from './common/context.middleware';
     TasksModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
