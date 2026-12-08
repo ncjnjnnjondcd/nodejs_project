@@ -26,7 +26,6 @@
     "type": "module",
     "mutation": "node --experimental-vm-modules ./node_modules/@stryker-mutator/core/bin/stryker.js run",
     "testPathIgnorePatterns": "/node_modules/ && /.stryker-tmp/"
-
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
