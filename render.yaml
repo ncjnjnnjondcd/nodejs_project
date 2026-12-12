@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: todo-nodejs-staging
+    runtime: node
+    plan: free
+    autoDeploy: false
+    buildCommand: npm ci && npx prisma generate && npm run build
+    startCommand: npm run start:prod
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        value: file:./dev.db
