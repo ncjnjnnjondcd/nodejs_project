@@ -70,10 +70,11 @@ jobs:
         run: sleep 60
 
       - name: Smoke check deployed version and bd read
+        timeout-minutes: 5
         env:
           STAGING_URL: ${{ secrets.STAGING_URL }}
           EXPECTED_SHA: ${{ github.sha }}
         run: |
           set -e
-          curl -fsS --retry 3 --retry-delay 10 "${{ secrets.STAGING_URL }}/version" | grep -q "${{ github.sha }}"
-          curl -fsS "${{ secrets.STAGING_URL }}/api/tasks" > /dev/null
+          until curl -fsS "$STAGING_URL/version" | grep -q "$EXPECTED_SHA"; do sleep 10; done
+          curl -fsS "$STAGING_URL/api/tasks" > /dev/null
