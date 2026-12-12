@@ -9,3 +9,5 @@ export class AppController {
     };
   }
 }
+let age: number = 25;
+age = "перевірка";
