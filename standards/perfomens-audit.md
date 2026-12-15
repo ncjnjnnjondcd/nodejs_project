@@ -42,11 +42,11 @@
 - Avoids enormous network payloads = приблизно 8 KiB
 
 # *backend:*
-![](../standards/repafter.png)
+![](../standards/withcommit.png)
 
-![](../standards/doctorafter.png)
+![](../standards/ddd.png)
 
-- нагрузка процесора приблизно 150% - 200% 
+- нагрузка процесора приблизно 150% - 200%, іноді скакає до 400%
 - занятійсть оперативної памяті 250-300 МБ
 - Event Loop Delay приблизно 10 ms
 

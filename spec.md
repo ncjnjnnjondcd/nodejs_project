@@ -149,3 +149,9 @@
 - CPU 
 - RAM 
 - БД: EXPLAIN ANALYZE, індекси
+
+### Критерії готовності:
+- На наповненій БД (20 000 записів, 30 одночасних з'єднань, `GET /api/tasks?status=TODO&page=1&limit=20`) затримка p95 не перевищує 50 ms, а частка помилок (`errors + non2xx`) 0%
+- `EXPLAIN QUERY PLAN` для вибірки списку за статусом і часом створення використовує індекс `Task_status_createdAt_idx` без повного сканування таблиці (`SCAN Task`) та без `USE TEMP B-TREE FOR ORDER BY`.
+- Event Loop Delay під навантаженням не перевищує 20 ms, а розмір відповіді списку з пагінацією (limit=20) не перевищує `15 KiB`.
+- Lighthouse Performance для головної сторінки на БД з 20 000 записів не нижче 90, TBT <= 50 ms.
