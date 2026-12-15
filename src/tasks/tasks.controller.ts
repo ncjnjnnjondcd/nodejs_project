@@ -28,8 +28,20 @@ export class TasksController {
   }
 
   @Get()
-  findAll(@Query('status') status?: string, @Query('priority') priority?: string) {
-    return this.tasksService.findAll(status, priority);
+  findAll(
+    @Query('status') status?: string,
+    @Query('priority') priority?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    const parsedPage = page !== undefined ? Number(page) : undefined;
+    const parsedLimit = limit !== undefined ? Number(limit) : undefined;
+    return this.tasksService.findAll(
+      status,
+      priority,
+      parsedPage !== undefined && Number.isFinite(parsedPage) ? parsedPage : undefined,
+      parsedLimit !== undefined && Number.isFinite(parsedLimit) ? parsedLimit : undefined,
+    );
   }
 
   @Get(':id')

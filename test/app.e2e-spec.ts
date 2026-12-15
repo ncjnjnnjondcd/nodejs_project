@@ -57,10 +57,12 @@ describe('Tasks E2E', () => {
     const taskId: string = createRes.body.id;
 
     // перевірка у списку
-    const listRes = await request(server).get('/api/tasks');
+    const listRes = await request(server).get('/api/tasks?page=1&limit=20');
     expect(listRes.status).toBe(200);
-    expect(Array.isArray(listRes.body)).toBe(true);
-    expect(listRes.body.some((t: { id: string }) => t.id === taskId)).toBe(true);
+    expect(Array.isArray(listRes.body.items)).toBe(true);
+    expect(listRes.body.items.some((t: { id: string }) => t.id === taskId)).toBe(true);
+    expect(listRes.body.page).toBe(1);
+    expect(listRes.body.limit).toBe(20);
 
     // отримання за id
     const getOneRes = await request(server).get(`/api/tasks/${taskId}`);

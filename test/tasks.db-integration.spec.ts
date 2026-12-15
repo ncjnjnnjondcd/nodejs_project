@@ -1,9 +1,11 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { TaskPriority, TaskStatus } from '@prisma/client';
+import { TaskStorageModule } from '../libs/src';
 import { TasksService } from '../src/tasks/tasks.service';
-import { TasksRepository } from '../src/tasks/tasks.repository';
+import { PrismaTaskStorageAdapter } from '../src/tasks/prisma-task-storage.adapter';
 import { PrismaService } from '../src/prisma.service';
+import { PrismaModule } from '../src/prisma.module';
 
 describe('TasksService (Integration with SQLite)', () => {
   let service: TasksService;
@@ -11,7 +13,16 @@ describe('TasksService (Integration with SQLite)', () => {
 
   beforeAll(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      providers: [TasksService, TasksRepository, PrismaService],
+      imports: [
+        PrismaModule,
+        TaskStorageModule.forRootAsync({
+          inject: [PrismaService],
+          useFactory: (prismaService: PrismaService) => ({
+            adapter: new PrismaTaskStorageAdapter(prismaService),
+          }),
+        }),
+      ],
+      providers: [TasksService],
     }).compile();
 
     service = module.get<TasksService>(TasksService);
@@ -60,8 +71,9 @@ describe('TasksService (Integration with SQLite)', () => {
       BadRequestException,
     );
 
-    const tasks = await service.findAll();
-    expect(tasks).toHaveLength(0);
+    const result = await service.findAll();
+    expect(result.items).toHaveLength(0);
+    expect(result.total).toBe(0);
   });
 
   it('має повертати ту саму задачу при повторному create з однаковим Id', async () => {
@@ -77,7 +89,7 @@ describe('TasksService (Integration with SQLite)', () => {
   it('має бути NotFoundException при спробі оновити неіснуючу задачу', async () => {
     const nonExistentId = '550e8400-e29b-41d4-a716-446655440999';
 
-    await expect(service.update(nonExistentId, { status: 'DONE' })).rejects.toThrow(
+    await expect(service.update(nonExistentId, { status: TaskStatus.DONE })).rejects.toThrow(
       NotFoundException,
     );
   });

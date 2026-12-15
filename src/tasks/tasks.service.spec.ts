@@ -1,15 +1,15 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { TasksService } from './tasks.service';
-import { TasksRepository } from './tasks.repository';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { TaskPriority, TaskStatus } from '@prisma/client';
+import { TaskStorageService } from '../../libs/src';
+import { TasksService } from './tasks.service';
 
 describe('TasksService', () => {
   let service: TasksService;
 
-  const mockTasksRepository = {
+  const mockTaskStorage = {
     create: jest.fn(),
-    findAll: jest.fn(),
+    findAllPaginated: jest.fn(),
     findById: jest.fn(),
     update: jest.fn(),
     delete: jest.fn(),
@@ -32,8 +32,8 @@ describe('TasksService', () => {
       providers: [
         TasksService,
         {
-          provide: TasksRepository,
-          useValue: mockTasksRepository,
+          provide: TaskStorageService,
+          useValue: mockTaskStorage,
         },
       ],
     }).compile();
@@ -43,66 +43,85 @@ describe('TasksService', () => {
 
   it('створюється задача коли Id не передано', async () => {
     const dto = { title: 'Нова задача' };
-    mockTasksRepository.create.mockResolvedValue(sampleTask);
+    mockTaskStorage.create.mockResolvedValue(sampleTask);
 
     const result = await service.create(dto);
 
     expect(result).toEqual(sampleTask);
-    expect(mockTasksRepository.create).toHaveBeenCalledWith(dto, undefined);
+    expect(mockTaskStorage.create).toHaveBeenCalledWith({
+      title: 'Нова задача',
+      description: undefined,
+      status: 'TODO',
+      priority: 'MEDIUM',
+      dueDate: null,
+    });
   });
 
   it('помилка при неправилному Id', async () => {
     const dto = { title: 'Нова задача' };
 
     await expect(service.create(dto, 'not-a-uuid')).rejects.toThrow(BadRequestException);
-    expect(mockTasksRepository.create).not.toHaveBeenCalled();
+    expect(mockTaskStorage.create).not.toHaveBeenCalled();
   });
 
   it('повернення задачі за id якщо вона знайдена', async () => {
-    mockTasksRepository.findById.mockResolvedValue(sampleTask);
+    mockTaskStorage.findById.mockResolvedValue(sampleTask);
 
     const result = await service.findOne(sampleTask.id);
 
     expect(result).toEqual(sampleTask);
-    expect(mockTasksRepository.findById).toHaveBeenCalledWith(sampleTask.id);
+    expect(mockTaskStorage.findById).toHaveBeenCalledWith(sampleTask.id);
   });
 
   it('помилка при не незнайденому завданні', async () => {
-    mockTasksRepository.findById.mockResolvedValue(null);
+    mockTaskStorage.findById.mockResolvedValue(null);
 
     await expect(service.findOne(sampleTask.id)).rejects.toThrow(NotFoundException);
   });
 
   it('повертає { success: true } після видалення задачі', async () => {
-    mockTasksRepository.delete.mockResolvedValue(undefined);
+    mockTaskStorage.delete.mockResolvedValue(undefined);
 
     const result = await service.remove(sampleTask.id);
 
     expect(result).toEqual({ success: true });
-    expect(mockTasksRepository.delete).toHaveBeenCalledWith(sampleTask.id);
+    expect(mockTaskStorage.delete).toHaveBeenCalledWith(sampleTask.id);
   });
 
-  it('передає фільтри status та priority у репозиторій у findAll', async () => {
-    const filteredTasks = [sampleTask];
-    mockTasksRepository.findAll.mockResolvedValue(filteredTasks);
+  it('передає фільтри status, priority, page, limit у TaskStorageService у findAll', async () => {
+    const paginated = {
+      items: [sampleTask],
+      total: 1,
+      page: 2,
+      limit: 10,
+      totalPages: 1,
+    };
+    mockTaskStorage.findAllPaginated.mockResolvedValue(paginated);
 
-    const result = await service.findAll(TaskStatus.TODO, TaskPriority.HIGH);
+    const result = await service.findAll(TaskStatus.TODO, TaskPriority.HIGH, 2, 10);
 
-    expect(result).toEqual(filteredTasks);
-    expect(mockTasksRepository.findAll).toHaveBeenCalledWith(TaskStatus.TODO, TaskPriority.HIGH);
+    expect(result).toEqual(paginated);
+    expect(mockTaskStorage.findAllPaginated).toHaveBeenCalledWith({
+      status: TaskStatus.TODO,
+      priority: TaskPriority.HIGH,
+      page: 2,
+      limit: 10,
+    });
   });
 
   it('має оновлювати задачу та повертати оновлений запис у update', async () => {
     const updateDto = { status: TaskStatus.DONE };
     const updatedTask = {
-      sampleTask,
+      ...sampleTask,
       status: TaskStatus.DONE,
     };
-    mockTasksRepository.update.mockResolvedValue(updatedTask);
+    mockTaskStorage.update.mockResolvedValue(updatedTask);
 
     const result = await service.update(sampleTask.id, updateDto);
 
     expect(result).toEqual(updatedTask);
-    expect(mockTasksRepository.update).toHaveBeenCalledWith(sampleTask.id, updateDto);
+    expect(mockTaskStorage.update).toHaveBeenCalledWith(sampleTask.id, {
+      status: TaskStatus.DONE,
+    });
   });
 });
