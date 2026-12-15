@@ -76,5 +76,9 @@ jobs:
           EXPECTED_SHA: ${{ github.sha }}
         run: |
           set -e
-          until curl -fsS "$STAGING_URL/version" | grep -q "$EXPECTED_SHA"; do sleep 10; done
-          curl -fsS "$STAGING_URL/api/tasks" > /dev/null
+          SHORT_SHA="${EXPECTED_SHA:0:7}"
+          until curl -fsS --max-time 10 "$STAGING_URL/version" | grep -q "$SHORT_SHA"; do
+            echo "Waiting for $SHORT_SHA..."
+            sleep 10
+          done
+          curl -fsS --max-time 10 "$STAGING_URL/api/tasks" > /dev/null
