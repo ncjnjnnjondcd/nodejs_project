@@ -1,7 +1,15 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { TaskPriority, TaskStatus } from '@prisma/client';
-import { TaskStorageService } from '../../libs/src';
+import {
+  TaskStorageNotFoundError,
+  TaskStorageService,
+  TaskStorageUnavailableError,
+} from '../../libs/src';
 import { TasksService } from './tasks.service';
 
 describe('TasksService', () => {
@@ -123,5 +131,19 @@ describe('TasksService', () => {
     expect(mockTaskStorage.update).toHaveBeenCalledWith(sampleTask.id, {
       status: TaskStatus.DONE,
     });
+  });
+
+  it('мапить TaskStorageNotFoundError у NotFoundException', async () => {
+    mockTaskStorage.update.mockRejectedValue(new TaskStorageNotFoundError(sampleTask.id));
+
+    await expect(service.update(sampleTask.id, { status: TaskStatus.DONE })).rejects.toThrow(
+      NotFoundException,
+    );
+  });
+
+  it('мапить TaskStorageUnavailableError у ServiceUnavailableException', async () => {
+    mockTaskStorage.findAllPaginated.mockRejectedValue(new TaskStorageUnavailableError());
+
+    await expect(service.findAll()).rejects.toThrow(ServiceUnavailableException);
   });
 });

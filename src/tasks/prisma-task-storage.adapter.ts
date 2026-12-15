@@ -95,4 +95,8 @@ export class PrismaTaskStorageAdapter implements ITaskStorageAdapter {
   isUniqueConstraintError(error: unknown): boolean {
     return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
   }
+
+  isTransientError(error: unknown): boolean {
+    return error instanceof Error && error.message.includes('SQLITE_BUSY');
+  }
 }

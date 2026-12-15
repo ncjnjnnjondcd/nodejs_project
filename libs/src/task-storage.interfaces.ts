@@ -64,6 +64,7 @@ export interface ITaskStorageAdapter {
   ): Promise<StoredTask>;
   deleteAtomically(id: string, onNotFound: () => Error): Promise<void>;
   isUniqueConstraintError(error: unknown): boolean;
+  isTransientError(error: unknown): boolean;
 }
 
 export interface ITaskLogger {
