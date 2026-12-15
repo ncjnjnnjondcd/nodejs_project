@@ -9,6 +9,13 @@ const resetSearchBtn = document.getElementById('reset-search');
 const taskList = document.getElementById('task-list');
 const errorMsg = document.getElementById('error-msg');
 
+
+let currentPage = 1;
+const PAGE_LIMIT = 20;
+const pageInfo = document.getElementById('page-info');
+const prevBtn = document.getElementById('prev-page');
+const nextBtn = document.getElementById('next-page');
+
 async function request(url, options = {}) {
   const res = await fetch(url, options);
   if (!res.ok) {
@@ -71,11 +78,24 @@ function renderTasks(tasks) {
 }
 
 // 1. Завантаження всіх завдань (GET /api/tasks)
-async function loadTasks() {
+async function loadTasks(page = currentPage) {
   errorMsg.textContent = '';
+  currentPage = page;
+
   try {
-    const tasks = await request(API_URL);
-    renderTasks(tasks);
+    // Використовуємо request() для обробки HTTP-помилок + передаємо параметри сторінки
+    const data = await request(`${API_URL}?page=${currentPage}&limit=${PAGE_LIMIT}`);
+
+    // Підтримка як об'єкта пагінації { items, totalPages }, так і звичайного масиву
+    const items = Array.isArray(data) ? data : data.items || [];
+    const totalPages = Array.isArray(data) ? 1 : Math.max(1, data.totalPages || 1);
+
+    renderTasks(items);
+
+    // Оновлення індикатора та стану кнопок «Назад» / «Далі»
+    if (pageInfo) pageInfo.textContent = `Сторінка ${currentPage} з ${totalPages}`;
+    if (prevBtn) prevBtn.disabled = currentPage <= 1;
+    if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
   } catch (err) {
     errorMsg.textContent = err.message;
   }
@@ -103,7 +123,7 @@ form.addEventListener('submit', async (e) => {
     titleInput.value = '';
     dueDateInput.value = '';
     searchInput.value = '';
-    await loadTasks();
+    await loadTasks(1);
   } catch (err) {
     errorMsg.textContent = err.message;
   }
@@ -123,6 +143,9 @@ searchForm.addEventListener('submit', async (e) => {
   try {
     const task = await request(`${API_URL}/${encodeURIComponent(id)}`);
     renderTasks([task]);
+    if (pageInfo) pageInfo.textContent = 'Результат пошуку за ID';
+    if (prevBtn) prevBtn.disabled = true;
+    if (nextBtn) nextBtn.disabled = true;
   } catch (err) {
     taskList.innerHTML = '';
     errorMsg.textContent = err.message;
@@ -131,7 +154,7 @@ searchForm.addEventListener('submit', async (e) => {
 
 resetSearchBtn.addEventListener('click', () => {
   searchInput.value = '';
-  loadTasks();
+  loadTasks(1);
 });
 
 // 4. Зміна статусу (PATCH /api/tasks/:id)
@@ -212,6 +235,15 @@ window.deleteTask = async (id) => {
   }
 };
 
+prevBtn?.addEventListener('click', () => {
+  if (currentPage > 1) {
+    loadTasks(currentPage - 1);
+  }
+});
+nextBtn?.addEventListener('click', () => {
+  loadTasks(currentPage + 1);
+});
+
 function escapeHtml(str) {
   return String(str).replace(/[&<>"']/g, (m) => ({
     '&': '&amp;',
@@ -226,4 +258,4 @@ function escapeAttr(str) {
   return String(str).replace(/['"\\]/g, '\\$&');
 }
 
-loadTasks();
+loadTasks(1);

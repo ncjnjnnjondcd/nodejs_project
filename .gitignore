@@ -44,6 +44,7 @@ lerna-debug.log*
 .env.test.local
 .env.production.local
 .env.local
+.env.bench
 
 # temp directory
 .temp
@@ -74,3 +75,16 @@ logs/
 # stryker temp files
 .stryker-tmp
 reports/
+
+
+libs/**/*.js
+libs/**/*.d.ts
+libs/**/*.js.map
+src/**/*.js
+src/**/*.d.ts
+src/**/*.js.map
+
+# Lighthouse & performance profiling reports
+lighthouse-*.html
+
+.clinic/
