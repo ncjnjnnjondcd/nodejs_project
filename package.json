@@ -12,7 +12,7 @@
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
-    "start:prod": "npx prisma migrate deploy && node dist/main",
+    "start:prod": "npx prisma migrate deploy && node dist/src/main",
     "lint": "oxlint --type-aware src/ test/",
     "lint:fix": "oxlint --type-aware --fix src/ test/",
     "typecheck": "tsc --noEmit",
@@ -25,7 +25,11 @@
     "test:all": "npm test && npm run test:e2e",
     "type": "module",
     "mutation": "node --experimental-vm-modules ./node_modules/@stryker-mutator/core/bin/stryker.js run",
-    "testPathIgnorePatterns": "/node_modules/ && /.stryker-tmp/"
+    "testPathIgnorePatterns": "/node_modules/ && /.stryker-tmp/",
+    "db:bench:empty": "ts-node --transpile-only prisma/seed-bench.ts empty",
+    "db:bench:full": "ts-node --transpile-only prisma/seed-bench.ts full",
+    "start:bench": "node --env-file=.env.bench dist/src/main"
+    
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
@@ -36,6 +40,7 @@
     "@prisma/client": "^6.19.3",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
+    "compression": "^1.8.2",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1"
   },
@@ -48,10 +53,13 @@
     "@nestjs/testing": "^12.0.1",
     "@stryker-mutator/core": "^10.1.1",
     "@stryker-mutator/jest-runner": "^10.1.1",
+    "@types/compression": "^1.8.1",
     "@types/express": "^5.0.0",
     "@types/jest": "^30.0.0",
     "@types/node": "^24.0.0",
     "@types/supertest": "^7.0.0",
+    "autocannon": "^9.0.0",
+    "clinic": "^13.0.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-prettier": "^5.5.7",
     "globals": "^17.13.0",
