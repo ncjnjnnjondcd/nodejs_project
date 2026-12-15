@@ -9,7 +9,7 @@ import { ContextMiddleware } from './common/context.middleware';
 @Module({
   imports: [
     ServeStaticModule.forRoot({
-      rootPath: join(__dirname, '..', 'public'),
+      rootPath: join(__dirname, '..', '..', 'public'),
       exclude: ['/api/{*path}', '/version'],
       serveStaticOptions: {
         maxAge: '1d',

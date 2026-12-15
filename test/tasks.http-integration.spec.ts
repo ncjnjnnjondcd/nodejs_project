@@ -1,17 +1,16 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
+import { TaskStorageService } from '../libs/src';
 import { TasksController } from '../src/tasks/tasks.controller';
 import { TasksService } from '../src/tasks/tasks.service';
-import { TasksRepository } from '../src/tasks/tasks.repository';
-import { PrismaService } from '../src/prisma.service';
 
 describe('Tasks HTTP Server Integration', () => {
   let app: INestApplication;
 
-  const mockTasksRepository = {
+  const mockTaskStorage = {
     create: jest.fn(),
-    findAll: jest.fn(),
+    findAllPaginated: jest.fn(),
     findById: jest.fn(),
     update: jest.fn(),
     delete: jest.fn(),
@@ -33,10 +32,9 @@ describe('Tasks HTTP Server Integration', () => {
       controllers: [TasksController],
       providers: [
         TasksService,
-        PrismaService,
         {
-          provide: TasksRepository,
-          useValue: mockTasksRepository,
+          provide: TaskStorageService,
+          useValue: mockTaskStorage,
         },
       ],
     }).compile();
@@ -64,7 +62,7 @@ describe('Tasks HTTP Server Integration', () => {
     const res = await request(app.getHttpServer()).get('/api/tasks/not-a-uuid');
 
     expect(res.status).toBe(400);
-    expect(mockTasksRepository.findById).not.toHaveBeenCalled();
+    expect(mockTaskStorage.findById).not.toHaveBeenCalled();
   });
 
   it('POST /api/tasks з неправильним x-idempotency-key має повернути 400', async () => {
@@ -74,14 +72,14 @@ describe('Tasks HTTP Server Integration', () => {
       .send({ title: 'Тестова задача' });
 
     expect(res.status).toBe(400);
-    expect(mockTasksRepository.create).not.toHaveBeenCalled();
+    expect(mockTaskStorage.create).not.toHaveBeenCalled();
   });
 
   it('DELETE /api/tasks/:id — має видаляти задачу (200) та відхиляти битий UUID (400)', async () => {
     const badIdRes = await request(app.getHttpServer()).delete('/api/tasks/not-a-uuid');
     expect(badIdRes.status).toBe(400);
 
-    mockTasksRepository.delete.mockResolvedValue(undefined);
+    mockTaskStorage.delete.mockResolvedValue(undefined);
 
     const okRes = await request(app.getHttpServer()).delete(`/api/tasks/${sampleTask.id}`);
     expect(okRes.status).toBe(200);

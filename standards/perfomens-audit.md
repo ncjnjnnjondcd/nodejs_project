@@ -24,9 +24,13 @@
 - тестування в prisma/bench.db, кількість рядків 20к
 - у prisma/schema.prisma визначено лише первинний ключ id (PRIMARY KEY), тому при запитах потрібен перебір всієї бази
 - План запиту (`EXPLAIN QUERY PLAN SELECT * FROM Task WHERE status = 'TODO' ORDER BY createdAt DESC;`):
+  ```text
+  |--SCAN Task
+  `--USE TEMP B-TREE FOR ORDER BY
+  ```
 
 # Рішення:
-- зробити пагіцію на 20 елементів на сторінці та індексування бд(статус і час), що прискорить роботу приблизно в 300-350 раз
+- зробити пагінацію на 20 елементів на сторінці та індексування БД (складений індекс `Task_status_createdAt_idx` по `status` і `createdAt`), щоб прибрати повне сканування таблиці та сортування у тимчасовому B-дереві (`USE TEMP B-TREE FOR ORDER BY`).
 
 # *after*
 # при наповненій базі 20к записів:
@@ -38,15 +42,18 @@
 - Avoids enormous network payloads = приблизно 8 KiB
 
 # *backend:*
-![](../standards/repafter.png)
+![](../standards/withcommit.png)
 
-![](../standards/doctorafter.png)
+![](../standards/ddd.png)
 
-- нагрузка процесора приблизно 150% - 200% 
+- нагрузка процесора приблизно 150% - 200%, іноді скакає до 400%
 - занятійсть оперативної памяті 250-300 МБ
 - Event Loop Delay приблизно 10 ms
 
 # *DB* 
 - зчитування за раз 20 рядків замість 20к
 - План запиту (`EXPLAIN QUERY PLAN SELECT * FROM Task WHERE status = 'TODO' ORDER BY createdAt DESC LIMIT 20;`):
-- прямий індексний пошук без перебору всієї таблиці
+  ```text
+  `--SEARCH Task USING INDEX Task_status_createdAt_idx (status=?)
+  ```
+- прямий індексний пошук за `Task_status_createdAt_idx` без перебору всієї таблиці та без `USE TEMP B-TREE FOR ORDER BY`

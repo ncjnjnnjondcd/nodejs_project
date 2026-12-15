@@ -12,7 +12,7 @@
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
-    "start:prod": "npx prisma migrate deploy && node dist/main",
+    "start:prod": "npx prisma migrate deploy && node dist/src/main",
     "lint": "oxlint --type-aware src/ test/",
     "lint:fix": "oxlint --type-aware --fix src/ test/",
     "typecheck": "tsc --noEmit",
@@ -28,7 +28,7 @@
     "testPathIgnorePatterns": "/node_modules/ && /.stryker-tmp/",
     "db:bench:empty": "ts-node --transpile-only prisma/seed-bench.ts empty",
     "db:bench:full": "ts-node --transpile-only prisma/seed-bench.ts full",
-    "start:bench": "node --env-file=.env.bench dist/main"
+    "start:bench": "node --env-file=.env.bench dist/src/main"
     
   },
   "dependencies": {

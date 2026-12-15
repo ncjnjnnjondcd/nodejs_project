@@ -16,4 +16,4 @@ load:
 # 4. Профілювання CPU / I/O / RAM
 profile:
 	npm run build
-	npx clinic doctor -- node dist/main.js
+	npx clinic doctor -- node dist/src/main.js

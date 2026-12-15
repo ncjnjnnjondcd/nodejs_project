@@ -1,4 +1,4 @@
-import { ServiceUnavailableException } from '@nestjs/common';
+import { TaskStorageNotFoundError, TaskStorageUnavailableError } from './task-storage.errors';
 import { TaskStorageService } from './task-storage.service';
 import type { ITaskStorageAdapter } from './task-storage.interfaces';
 
@@ -10,6 +10,7 @@ describe('TaskStorageService (DI library)', () => {
     updateAtomically: jest.fn(),
     deleteAtomically: jest.fn(),
     isUniqueConstraintError: jest.fn().mockReturnValue(false),
+    isTransientError: jest.fn().mockReturnValue(false),
   });
 
   it('calculates pagination metadata correctly', async () => {
@@ -34,13 +35,28 @@ describe('TaskStorageService (DI library)', () => {
     });
   });
 
-  it('retries on SQLITE_BUSY and throws ServiceUnavailableException after max attempts', async () => {
+  it('retries on transient adapter error and throws TaskStorageUnavailableError after max attempts', async () => {
     const adapter = createMockAdapter();
+    adapter.isTransientError.mockReturnValue(true);
     adapter.findUnique.mockRejectedValue(new Error('SQLITE_BUSY: database is locked'));
 
     const service = new TaskStorageService(adapter, undefined, { attempts: 2, delayMs: 1 });
 
-    await expect(service.findById('test-id')).rejects.toThrow(ServiceUnavailableException);
+    await expect(service.findById('test-id')).rejects.toThrow(TaskStorageUnavailableError);
+    expect(adapter.isTransientError).toHaveBeenCalledTimes(2);
     expect(adapter.findUnique).toHaveBeenCalledTimes(2);
+  });
+
+  it('passes TaskStorageNotFoundError factory to updateAtomically', async () => {
+    const adapter = createMockAdapter();
+    adapter.updateAtomically.mockImplementation(async (_id, _data, onNotFound) => {
+      throw onNotFound();
+    });
+
+    const service = new TaskStorageService(adapter);
+
+    await expect(service.update('missing-id', { status: 'DONE' })).rejects.toThrow(
+      TaskStorageNotFoundError,
+    );
   });
 });

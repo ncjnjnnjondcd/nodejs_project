@@ -1,10 +1,5 @@
-import {
-  Inject,
-  Injectable,
-  NotFoundException,
-  Optional,
-  ServiceUnavailableException,
-} from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
+import { TaskStorageNotFoundError, TaskStorageUnavailableError } from './task-storage.errors';
 import { TASK_LOGGER, TASK_RETRY_OPTIONS, TASK_STORAGE_ADAPTER } from './task-storage.interfaces';
 import type {
   CreateStoredTaskInput,
@@ -87,20 +82,13 @@ export class TaskStorageService {
 
   async update(id: string, input: UpdateStoredTaskInput): Promise<StoredTask> {
     return this.executeWithRetry(() =>
-      this.adapter.updateAtomically(
-        id,
-        input,
-        () => new NotFoundException(`Task with ID "${id}" not found`),
-      ),
+      this.adapter.updateAtomically(id, input, () => new TaskStorageNotFoundError(id)),
     );
   }
 
   async delete(id: string): Promise<void> {
     await this.executeWithRetry(() =>
-      this.adapter.deleteAtomically(
-        id,
-        () => new NotFoundException(`Task with ID "${id}" not found`),
-      ),
+      this.adapter.deleteAtomically(id, () => new TaskStorageNotFoundError(id)),
     );
   }
 
@@ -111,23 +99,21 @@ export class TaskStorageService {
       try {
         return await operation();
       } catch (error: unknown) {
-        const isDbLocked = error instanceof Error && error.message.includes('SQLITE_BUSY');
-        if (isDbLocked && i < attempts) {
+        const isTransient = this.adapter.isTransientError(error);
+        if (isTransient && i < attempts) {
           this.logger?.warn(
-            `БД тимчасово заблокована (SQLITE_BUSY). Спроба ${i}/${attempts} через ${delayMs}мс`,
+            `Тимчасова помилка сховища. Спроба ${i}/${attempts} через ${delayMs}мс`,
           );
           await new Promise((resolve) => setTimeout(resolve, delayMs * i));
           continue;
         }
-        if (isDbLocked) {
-          throw new ServiceUnavailableException(
-            'База даних заблокована іншим процесом. Спробуйте пізніше',
-          );
+        if (isTransient) {
+          throw new TaskStorageUnavailableError();
         }
         throw error;
       }
     }
 
-    throw new ServiceUnavailableException('Не вдалося виконати операцію з БД');
+    throw new TaskStorageUnavailableError('Не вдалося виконати операцію зі сховищем');
   }
 }
